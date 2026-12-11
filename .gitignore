@@ -6,5 +6,8 @@
 /docs/*
 !/docs/index.html
 !/docs/parent.html
+!/docs/manifest.webmanifest
+!/docs/icon-192.png
+!/docs/icon-512.png
 photos/
 local/
