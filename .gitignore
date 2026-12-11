@@ -1,0 +1,10 @@
+# GitHub에는 화면 두 장(docs 폴더)만 올린다. 나머지는 모두 이 PC에만 둔다.
+# (가족 이름·학교·위치가 적힌 CLAUDE.md, Apps Script 코드, 토큰이 든 local/, 사진 photos/)
+/*
+!/.gitignore
+!/docs/
+/docs/*
+!/docs/index.html
+!/docs/parent.html
+photos/
+local/

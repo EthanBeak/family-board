@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffb84d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가족 보드">
+<title>가족 보드 · 부모</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; background: #fff6ea; color: #3b2f2a;
+         font-size: 16px; -webkit-tap-highlight-color: transparent; }
+  button, input, select { font: inherit; color: inherit; }
+  button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  button:active { transform: scale(.97); }
+  .hide { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+           padding-top: calc(12px + env(safe-area-inset-top)); background: #ffb84d; color: #3b2f2a; }
+  header h1 { font-size: 19px; flex: 1; }
+  header button { font-size: 20px; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.5); }
+  main { padding: 14px 14px calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+  h2 { font-size: 18px; margin: 18px 4px 10px; }
+  .muted { color: #8a7466; font-size: 14px; }
+  .empty { text-align: center; color: #8a7466; padding: 40px 10px; font-size: 17px; }
+
+  /* 아래 탭 */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; background: #fff; border-top: 1px solid #eadfd5;
+        padding-bottom: env(safe-area-inset-bottom); }
+  nav button, nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 10px;
+        font-size: 12px; font-weight: 700; color: #8a7466; text-decoration: none; position: relative; }
+  nav .ic { font-size: 24px; line-height: 1.1; }
+  nav .on { color: #d4541f; }
+  .cnt { position: absolute; top: 4px; left: 50%; margin-left: 8px; min-width: 20px; height: 20px; border-radius: 10px; background: #e8534a;
+         color: #fff; font-size: 12px; line-height: 20px; padding: 0 5px; }
+
+  /* 카드 */
+  .card { background: #fff; border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(120,80,40,.08);
+          border-left: 8px solid var(--c, #ddd); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .big { font-size: 34px; line-height: 1; }
+  .ttl { font-size: 18px; font-weight: 800; }
+  .sub { font-size: 14px; color: #8a7466; margin-top: 2px; }
+  .grow { flex: 1; min-width: 0; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .b { flex: 1; min-height: 48px; border-radius: 14px; font-weight: 800; font-size: 16px; background: #f3ebe3; }
+  .b.ok { background: #5cc46a; color: #fff; }
+  .b.warn { background: #ff8a5c; color: #fff; }
+  .b.pink { background: #ff6fa8; color: #fff; }
+  .b.del { background: #fde2df; color: #c0392b; }
+  .b.small { flex: 0 0 auto; min-height: 40px; padding: 0 16px; }
+  .add { width: 100%; min-height: 52px; border-radius: 16px; border: 2px dashed #e0b77a; color: #b07a2a; font-weight: 800; font-size: 17px; margin-bottom: 12px; }
+
+  /* 미션 목록 */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; }
+  .chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 99px; background: #fff; font-weight: 800; border: 2px solid #eadfd5; }
+  .chip.on { background: var(--c, #ffb84d); color: #fff; border-color: transparent; }
+  .mrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+  .off { opacity: .45; }
+
+  /* 입력 */
+  label.f { display: block; margin: 14px 0 6px; font-weight: 800; font-size: 15px; }
+  input[type=text], input[type=number], input[type=time], input[type=password], select {
+    width: 100%; min-height: 48px; border: 2px solid #eadfd5; border-radius: 12px; padding: 8px 12px; background: #fff; font-size: 17px; }
+  textarea { width: 100%; min-height: 110px; border: 2px solid #eadfd5; border-radius: 12px; padding: 10px 12px; background: #fff; font: inherit; font-size: 17px; resize: vertical; }
+  .memo-card { background: #fffbe0; }
+  .memo-card.pin { background: #fff3a8; }
+  svg.drw { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid #eadfd5; margin: 4px 0; }
+  .memo-txt { font-size: 17px; font-weight: 700; white-space: pre-wrap; word-break: break-word; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { flex: 1 0 auto; min-width: 44px; min-height: 44px; border-radius: 12px; background: #fff; border: 2px solid #eadfd5; font-weight: 800; padding: 0 8px; }
+  .seg button.on { background: #ffb84d; border-color: #f0a830; }
+  .emojis { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .emojis button { font-size: 26px; width: 44px; height: 44px; border-radius: 10px; background: #fff; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .tog { width: 60px; height: 34px; border-radius: 17px; background: #ddd; position: relative; flex: 0 0 auto; }
+  .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .tog.on { background: #5cc46a; }
+  .tog.on::after { left: 29px; }
+
+  /* 팝업 */
+  #pop { position: fixed; inset: 0; z-index: 20; background: rgba(40,25,15,.5); display: flex; align-items: flex-end; justify-content: center; }
+  #popIn { background: #fff6ea; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0;
+           padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+
+  /* PIN */
+  #lock { position: fixed; inset: 0; z-index: 30; background: #fff6ea; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; }
+  #lock h1 { font-size: 22px; text-align: center; }
+  .dots { display: flex; gap: 16px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #d4a060; }
+  .dots i.on { background: #d4a060; }
+  .pad { display: grid; grid-template-columns: repeat(3, 80px); gap: 14px; }
+  .pad button { height: 70px; border-radius: 20px; background: #fff; font-size: 28px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  #lockMsg { min-height: 22px; color: #c0392b; font-weight: 700; text-align: center; }
+
+  #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; background: #3b2f2a; color: #fff;
+           padding: 12px 20px; border-radius: 99px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header><h1>👨‍👩‍👧‍👦 가족 보드 · 부모</h1><button id="reload" aria-label="새로고침">🔄</button></header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-tab="ok" class="on"><span class="ic">👍</span>승인<span class="cnt hide" id="cnt"></span></button>
+  <button data-tab="mis"><span class="ic">⭐</span>미션 관리</button>
+  <button data-tab="gift"><span class="ic">🎁</span>선물·별</button>
+  <button data-tab="memo"><span class="ic">📝</span>메모</button>
+  <button data-tab="set"><span class="ic">⚙️</span>설정</button>
+  <a href="https://calendar.google.com/" target="_blank" rel="noopener"><span class="ic">📅</span>캘린더</a>
+</nav>
+<div id="pop" class="hide"><div id="popIn"></div></div>
+<div id="lock">
+  <h1 id="lockTitle">PIN 4자리를 눌러 주세요</h1>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+  <div id="lockMsg"></div>
+  <div class="pad" id="pad"></div>
+</div>
+<div id="toast"></div>
+
+<!-- 집 안 임시 서버에서만 있는 설정(API 주소·비밀 토큰) -->
+<script src="local/config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var COLORS = { 빨강: '#e8534a', 주황: '#f28c28', 노랑: '#e0b100', 초록: '#4caf50', 하늘: '#29a9e0', 파랑: '#3d6fd6', 보라: '#9b51c0', 분홍: '#ec5f9a' };
+  var SLOTS = [['morning', '🌅 아침'], ['after', '☀️ 학교 다녀와서'], ['night', '🌙 자기 전']];
+  var DAYS = '월화수목금토일';
+  var ICONS = ['🪥', '🛏️', '📒', '📚', '🎹', '🎒', '🧸', '🧼', '🥛', '👕', '🍽️', '🚿', '🌱', '🐶', '🧹', '✏️', '🎨', '⚽', '🏃', '🙏', '💊', '🥦', '📖', '⭐'];
+  var GIFTS = ['🍦', '🧸', '🎈', '📚', '🎮', '🍕', '🍫', '🎁', '🎬', '🏞️'];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  var toastT;
+  function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(function () { t.className = ''; }, 2200); }
+
+  var CFG = (function () {
+    // 집 안 서버: local/config.js · 인터넷(GitHub Pages): 처음 한 번 주소 #a=배포ID&k=토큰 → 이 기기에 기억
+    var c = window.FAMILY_CONFIG || {}, h = location.hash.match(/k=([\w-]+)/), a = location.hash.match(/a=([\w-]+)/);
+    if (h) store('fb_key', h[1]);
+    if (a) store('fb_api', 'https://script.google.com/macros/s/' + a[1] + '/exec');
+    if ((h || a) && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);   // 주소창에서 토큰 지우기
+    var api = c.api || store('fb_api'), key = c.key || (h && h[1]) || store('fb_key');
+    return api && key ? { api: api, key: key } : null;
+  })();
+  var PIN = null; try { PIN = sessionStorage.getItem('fb_pin'); } catch (e) {}
+  var D = null, TAB = 'ok', KIDF = '';
+
+  function api(body) {
+    body.k = CFG.key; if (PIN) body.pin = PIN;
+    return fetch(CFG.api, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res.badPin) { logout('PIN이 맞지 않아요'); throw new Error(res.error); }
+      if (!res.ok) throw new Error(res.error || '안 됐어요');
+      return res;
+    });
+  }
+  function fail(err) { toast('⚠️ ' + (err && err.message || '연결이 안 돼요')); }
+
+  /* ───── PIN ───── */
+  var typed = '', mode = 'enter', first = '';
+  function lockShow(title, msg) {
+    $('lock').classList.remove('hide'); $('lockTitle').textContent = title; $('lockMsg').textContent = msg || ''; typed = ''; dots();
+  }
+  function dots() { Array.prototype.forEach.call($('dots').children, function (d, i) { d.className = i < typed.length ? 'on' : ''; }); }
+  $('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (n) {
+    return n === '' ? '<span></span>' : '<button data-k="' + n + '">' + n + '</button>';
+  }).join('');
+  $('pad').addEventListener('click', function (e) {
+    var k = e.target.getAttribute('data-k'); if (k == null) return;
+    if (k === '⌫') typed = typed.slice(0, -1); else if (typed.length < 4) typed += k;
+    dots();
+    if (typed.length === 4) setTimeout(pinDone, 120);
+  });
+  function pinDone() {
+    var p = typed;
+    if (mode === 'new1') { first = p; mode = 'new2'; lockShow('한 번 더 눌러 주세요'); return; }
+    if (mode === 'new2') {
+      if (p !== first) { mode = 'new1'; lockShow('새 PIN 4자리를 정해 주세요', '두 번이 달라요. 다시 해 주세요'); return; }
+      api({ action: 'p_setpin', newPin: p }).then(function () { PIN = p; savePin(); toast('PIN을 정했어요'); load(); })
+        .catch(function (e) { mode = 'new1'; lockShow('새 PIN 4자리를 정해 주세요', e.message); });
+      return;
+    }
+    PIN = p; $('lockMsg').textContent = '확인하는 중…';
+    load(true);
+  }
+  function savePin() { try { sessionStorage.setItem('fb_pin', PIN); } catch (e) {} }
+  function logout(msg) { PIN = null; try { sessionStorage.removeItem('fb_pin'); } catch (e) {} mode = 'enter'; lockShow('PIN 4자리를 눌러 주세요', msg); }
+
+  /* ───── 자료 ───── */
+  function load(fromPin) {
+    if (!CFG) { lockShow('설정이 없어요', '집 와이파이에서 모니터 주소/parent.html 로 열어 주세요'); $('pad').classList.add('hide'); return; }
+    if (!PIN) {
+      api({ action: 'p_status' }).then(function (r) {
+        if (r.hasPin) { mode = 'enter'; lockShow('PIN 4자리를 눌러 주세요'); }
+        else { mode = 'new1'; lockShow('새 PIN 4자리를 정해 주세요', '처음 한 번만 정하면 돼요'); }
+      }).catch(function (e) { lockShow('연결이 안 돼요', e.message); });
+      return;
+    }
+    return api({ action: 'p_all' }).then(function (r) {
+      D = r; savePin(); $('lock').classList.add('hide'); render();
+    }).catch(function (e) { if (fromPin) $('lockMsg').textContent = e.message; else fail(e); });
+  }
+
+  function kids() { return (D.members || []).filter(function (m) { return m.role === '아이'; }); }
+  function kidInfo(name) {
+    var k = kids().filter(function (x) { return x.name === name; })[0] || { name: name, animal: '🙂', color: '' };
+    return { name: k.name, animal: k.animal, c: COLORS[k.color] || '#bbb' };
+  }
+  function dayLabel(d) {
+    if (d === D.today) return '오늘';
+    var t = new Date(D.today + 'T00:00:00'), x = new Date(d + 'T00:00:00'), diff = Math.round((t - x) / 86400000);
+    return diff === 1 ? '어제' : (x.getMonth() + 1) + '월 ' + x.getDate() + '일';
+  }
+  function slotCode(text) { text = text || ''; if (text.indexOf('아침') >= 0) return 'morning'; if (/자기|밤|저녁/.test(text)) return 'night'; return text ? 'after' : ''; }
+
+  /* ───── 그리기 ───── */
+  function render() {
+    var reqs = (D.rewards || []).filter(function (r) { return r.state === '요청'; });
+    var n = D.pending.length + reqs.length;
+    $('cnt').textContent = n; $('cnt').classList.toggle('hide', !n);
+    Array.prototype.forEach.call(document.querySelectorAll('nav [data-tab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === TAB); });
+    var h = '';
+    if (TAB === 'ok') h = okTab(reqs);
+    else if (TAB === 'mis') h = misTab();
+    else if (TAB === 'gift') h = giftTab();
+    else if (TAB === 'memo') h = memoTab();
+    else h = setTab();
+    $('main').innerHTML = h;
+  }
+
+  function okTab(reqs) {
+    var h = '';
+    if (reqs.length) {
+      h += '<h2>🎁 선물 받고 싶어요</h2>' + reqs.map(function (r) {
+        var k = kidInfo(r.kid);
+        return '<div class="card" style="--c:' + k.c + '"><div class="row"><span class="big">' + k.animal + '</span><div class="grow">' +
+          '<div class="ttl">' + esc(r.kid) + ' · ' + esc(r.gift) + '</div><div class="sub">별 ⭐' + r.goal + '개 (지금 ⭐' + (D.stars[r.kid] || 0) + '개)</div></div></div>' +
+          '<div class="btns"><button class="b pink" data-do="gift-give" data-kid="' + esc(r.kid) + '">🎁 줬어요 (⭐-' + r.goal + ')</button>' +
+          '<button class="b small" data-do="gift-later" data-kid="' + esc(r.kid) + '">나중에</button></div></div>';
+      }).join('');
+    }
+    h += '<h2>⏳ 확인 기다리는 미션</h2>';
+    if (!D.pending.length) return h + '<div class="empty">기다리는 미션이 없어요 😊</div>';
+    if (D.pending.length > 1) h += '<button class="add" data-do="ok-all">👍 모두 잘했어 (' + D.pending.length + '개)</button>';
+    return h + D.pending.slice().reverse().map(function (p, i) {
+      var k = kidInfo(p.kid);
+      return '<div class="card" style="--c:' + k.c + '"><div class="row"><span class="big">' + esc(p.icon) + '</span><div class="grow">' +
+        '<div class="ttl">' + esc(p.title) + '</div><div class="sub">' + k.animal + ' ' + esc(p.kid) + ' · ' + dayLabel(p.date) + ' ' + esc(String(p.at).slice(0, 5)) + ' · ⭐' + p.stars + '</div></div></div>' +
+        '<div class="btns"><button class="b ok" data-do="ok" data-date="' + p.date + '" data-id="' + esc(p.id) + '">👍 잘했어 (⭐+' + p.stars + ')</button>' +
+        '<button class="b warn small" data-do="retry" data-date="' + p.date + '" data-id="' + esc(p.id) + '">🔁 다시</button></div></div>';
+    }).join('');
+  }
+
+  function misTab() {
+    var ks = kids();
+    var h = '<div class="chips"><button class="chip' + (KIDF ? '' : ' on') + '" data-do="kidf" data-kid="">전체</button>' +
+      ks.map(function (k) { return '<button class="chip' + (KIDF === k.name ? ' on' : '') + '" style="--c:' + (COLORS[k.color] || '#bbb') + '" data-do="kidf" data-kid="' + esc(k.name) + '">' + k.animal + ' ' + esc(k.name) + '</button>'; }).join('') + '</div>';
+    h += '<button class="add" data-do="new">＋ 미션 추가</button>';
+    var list = D.missions.filter(function (m) { return !KIDF || m.kid === KIDF; });
+    if (!list.length) return h + '<div class="empty">미션이 없어요</div>';
+    var order = { morning: 0, after: 1, night: 2, '': 1 };
+    list.sort(function (a, b) {
+      return a.kid === b.kid ? (order[slotCode(a.slot)] - order[slotCode(b.slot)] || (a.time || '').localeCompare(b.time || '')) : a.kid.localeCompare(b.kid);
+    });
+    return h + list.map(function (m) {
+      var k = kidInfo(m.kid), when = [m.slot, m.time].filter(Boolean).join(' ') || '시간 아무 때나';
+      return '<div class="card' + (m.use ? '' : ' off') + '" style="--c:' + k.c + '"><button class="mrow" data-do="edit" data-id="' + esc(m.id) + '">' +
+        '<span class="big">' + esc(m.icon) + '</span><div class="grow"><div class="ttl">' + esc(m.title) + '</div>' +
+        '<div class="sub">' + k.animal + ' ' + esc(m.kid) + ' · ' + esc(when) + ' · ⭐' + m.stars + ' · ' + (m.days ? esc(m.days) : '매일') +
+        (m.timer ? ' · ⏳' + m.timer + '분' : '') + (m.use ? '' : ' · 쉬는 중') + '</div></div><span>✏️</span></button></div>';
+    }).join('');
+  }
+
+  function giftTab() {
+    return '<h2>🎁 선물 목표</h2>' + kids().map(function (k) {
+      var r = (D.rewards || []).filter(function (x) { return x.kid === k.name; })[0] || {}, have = D.stars[k.name] || 0, c = COLORS[k.color] || '#bbb';
+      return '<div class="card" style="--c:' + c + '"><div class="row"><span class="big">' + k.animal + '</span><div class="grow"><div class="ttl">' + esc(k.name) + '</div>' +
+        '<div class="sub">저금통 ⭐' + have + '개' + (r.state === '요청' ? ' · 🎁 선물 요청 중' : '') + '</div></div>' +
+        '<button class="b small" data-do="star" data-kid="' + esc(k.name) + '" data-n="-1">⭐−1</button><button class="b small" data-do="star" data-kid="' + esc(k.name) + '" data-n="1">⭐+1</button></div>' +
+        '<label class="f">목표 별</label><input type="number" inputmode="numeric" min="1" max="999" id="goal-' + esc(k.name) + '" value="' + (r.goal || '') + '" placeholder="예: 20">' +
+        '<label class="f">선물</label><input type="text" id="gift-' + esc(k.name) + '" value="' + esc(r.gift || '') + '" placeholder="예: 🍦 아이스크림">' +
+        '<div class="emojis">' + GIFTS.map(function (g) { return '<button data-do="gemo" data-kid="' + esc(k.name) + '" data-v="' + g + '">' + g + '</button>'; }).join('') + '</div>' +
+        '<div class="btns"><button class="b ok" data-do="gsave" data-kid="' + esc(k.name) + '">저장</button></div></div>';
+    }).join('');
+  }
+
+  function setTab() {
+    return '<h2>⚙️ 설정</h2>' +
+      '<div class="card"><div class="switch"><div><div class="ttl">🔒 꾸미기 잠금</div><div class="sub">켜면 아이들이 캐릭터·색을 못 바꿔요</div></div>' +
+      '<button class="tog' + (D.lock ? ' on' : '') + '" data-do="lock" aria-label="꾸미기 잠금"></button></div></div>' +
+      nightCard() +
+      '<div class="card"><div class="ttl">🔑 PIN 바꾸기</div>' +
+      '<label class="f">새 PIN (숫자 4자리)</label><input type="password" inputmode="numeric" maxlength="4" id="np1">' +
+      '<label class="f">한 번 더</label><input type="password" inputmode="numeric" maxlength="4" id="np2">' +
+      '<div class="btns"><button class="b ok" data-do="pin">PIN 바꾸기</button></div></div>' +
+      '<div class="card"><div class="ttl">📱 이 휴대폰에서 나가기</div><div class="sub">다음에 열 때 PIN을 다시 물어봐요</div>' +
+      '<div class="btns"><button class="b" data-do="logout">나가기</button></div></div>';
+  }
+  function nightCard() {
+    var nt = D.night || { off: false, from: '21:00', to: '07:00' };
+    return '<div class="card"><div class="switch"><div><div class="ttl">🌙 밤 모드</div><div class="sub">이 시간에는 모니터가 어두워지고 시계·다음 일정만 보여요</div></div>' +
+      '<button class="tog' + (nt.off ? '' : ' on') + '" data-do="night-tog" aria-label="밤 모드"></button></div>' +
+      (nt.off ? '' : '<div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label class="f">시작</label><input type="time" id="nfrom" value="' + nt.from + '"></div>' +
+        '<div style="flex:1"><label class="f">끝</label><input type="time" id="nto" value="' + nt.to + '"></div></div>' +
+        '<div class="btns"><button class="b ok" data-do="night-save">시간 저장</button></div>') + '</div>';
+  }
+
+  /* ───── 메모 ───── */
+  function memoTab() {
+    var list = (D.memos || []).slice().sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0); });
+    var h = '<h2>📝 모니터 메모</h2><button class="add" data-do="memo-new">＋ 메모 쓰기</button>';
+    var trash = D.trash || [];
+    var th = '<h2>🗑 휴지통 <span class="muted">(30일 뒤에 없어져요)</span></h2>' + (trash.length ? trash.map(function (m) {
+      var who = m.by ? kidInfo(m.by).animal + ' ' + esc(m.by) : '👨👩 엄마·아빠';
+      return '<div class="card off" style="--c:#ccc"><div class="sub" style="margin:0 0 4px;font-weight:800">' + who + ' · ' + esc(m.date || '') + '</div>' +
+        (m.drawing ? drawingSvg(m.drawing) : '') + (m.text ? '<div class="memo-txt">' + esc(m.text) + '</div>' : '') +
+        '<div class="sub">🗑 ' + esc(m.deleted || '') + ' 지움</div>' +
+        '<div class="btns"><button class="b ok" data-do="memo-restore" data-id="' + esc(m.id) + '">♻️ 되살리기</button></div></div>';
+    }).join('') : '<div class="empty" style="padding:16px">휴지통이 비어 있어요</div>');
+    if (!list.length) return h + '<div class="empty">메모가 없어요</div>' + th;
+    return h + list.map(function (m) {
+      var reads = (m.read || []).map(function (n) { return kidInfo(n).animal + '❤️'; }).join(' ');
+      var who = m.by ? kidInfo(m.by).animal + ' ' + esc(m.by) : '👨👩 엄마·아빠';
+      return '<div class="card memo-card' + (m.pin ? ' pin' : '') + '" style="--c:' + (m.pin ? '#f0b400' : (m.by ? kidInfo(m.by).c : '#eadfd5')) + '"><button class="mrow" data-do="memo-edit" data-id="' + esc(m.id) + '">' +
+        '<div class="grow"><div class="sub" style="margin:0 0 4px;font-weight:800">' + who + ' · ' + esc(m.date || '') + '</div>' +
+        (m.drawing ? drawingSvg(m.drawing) : '') +
+        (m.text ? '<div class="memo-txt">' + (m.pin ? '📌 ' : '') + esc(m.text) + '</div>' : (m.pin ? '<div class="memo-txt">📌</div>' : '')) +
+        (reads ? '<div class="sub">읽었어요 ' + reads + '</div>' : '') + '</div><span>✏️</span></button></div>';
+    }).join('') + th;
+  }
+  function drawingSvg(s) {
+    return '<svg class="drw" viewBox="0 0 500 300"><rect width="500" height="300" fill="#fff"/>' + String(s || '').split('|').filter(Boolean).map(function (part) {
+      var a = part.split(';'), head = a[0].split(','), pts = (a[1] || '').split(' ').filter(Boolean);
+      if (pts.length === 1) pts.push(pts[0]);
+      return '<polyline points="' + esc(pts.join(' ')) + '" fill="none" stroke="' + esc(head[0]) + '" stroke-width="' + (Number(head[1]) || 6) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    }).join('') + '</svg>';
+  }
+  var MEMO = null;
+  function openMemo(m) {
+    MEMO = m ? { id: m.id, text: m.text, pin: !!m.pin, drawing: m.drawing || '' } : { id: '', text: '', pin: false, drawing: '' };
+    $('popIn').innerHTML = '<h2 style="margin-top:0">' + (MEMO.id ? '✏️ 메모 고치기' : '📝 새 메모') + '</h2>' +
+      (m && m.by ? '<div class="sub" style="margin-bottom:8px">' + kidInfo(m.by).animal + ' ' + esc(m.by) + '가 쓴 메모 · ' + esc(m.date || '') + '</div>' : '') +
+      (MEMO.drawing ? drawingSvg(MEMO.drawing) : '') +
+      '<textarea id="memoText" maxlength="200" placeholder="예: 토요일 할머니 댁 가요 🚗">' + esc(MEMO.text) + '</textarea>' +
+      '<div class="card" style="margin-top:12px"><div class="switch"><div><div class="ttl">📌 위에 고정</div><div class="sub">모니터에서 맨 위에 보여요</div></div>' +
+      '<button class="tog' + (MEMO.pin ? ' on' : '') + '" data-do="memo-pin" aria-label="고정"></button></div></div>' +
+      '<div class="btns"><button class="b ok" data-do="memo-save">저장</button><button class="b small" data-do="close">닫기</button></div>' +
+      (MEMO.id ? '<div class="btns"><button class="b del" data-do="memo-del">🗑 휴지통에 넣기</button></div>' : '');
+    $('pop').classList.remove('hide');
+  }
+
+  /* ───── 미션 편집 ───── */
+  var EDIT = null;
+  function openEdit(m) {
+    var ks = kids();
+    EDIT = m ? JSON.parse(JSON.stringify(m)) : { id: '', kid: KIDF || (ks[0] && ks[0].name), icon: '⭐', title: '', slot: '아침', time: '', stars: 1, days: '', timer: 0, use: true };
+    EDIT.slotc = slotCode(EDIT.slot);
+    drawEdit();
+    $('pop').classList.remove('hide');
+  }
+  function drawEdit() {
+    var e = EDIT;
+    $('popIn').innerHTML = '<div class="ttl" style="font-size:20px">' + (e.id ? '✏️ 미션 고치기' : '＋ 새 미션') + '</div>' +
+      '<label class="f">아이</label><div class="seg">' + kids().map(function (k) {
+        return '<button class="' + (e.kid === k.name ? 'on' : '') + '" data-do="e-kid" data-v="' + esc(k.name) + '">' + k.animal + ' ' + esc(k.name) + '</button>'; }).join('') + '</div>' +
+      '<label class="f">그림</label><div class="row"><span class="big" id="e-icon-show">' + esc(e.icon) + '</span><input type="text" id="e-icon" value="' + esc(e.icon) + '" style="width:90px"></div>' +
+      '<div class="emojis">' + ICONS.map(function (i) { return '<button data-do="e-ico" data-v="' + i + '">' + i + '</button>'; }).join('') + '</div>' +
+      '<label class="f">미션 이름</label><input type="text" id="e-title" value="' + esc(e.title) + '" placeholder="예: 이 닦기">' +
+      '<label class="f">언제</label><div class="seg">' + SLOTS.map(function (s) {
+        return '<button class="' + (e.slotc === s[0] ? 'on' : '') + '" data-do="e-slot" data-v="' + s[0] + '">' + s[1] + '</button>'; }).join('') +
+        '<button class="' + (e.slotc ? '' : 'on') + '" data-do="e-slot" data-v="">⏰ 시각으로</button></div>' +
+      '<label class="f">시각 (안 정해도 돼요)</label><input type="time" id="e-time" value="' + esc(e.time) + '">' +
+      '<label class="f">별</label><div class="seg">' + [1, 2, 3, 4, 5].map(function (n) {
+        return '<button class="' + (Number(e.stars) === n ? 'on' : '') + '" data-do="e-star" data-v="' + n + '">⭐' + n + '</button>'; }).join('') + '</div>' +
+      '<label class="f">요일 (하나도 안 고르면 매일)</label><div class="seg">' + DAYS.split('').map(function (d) {
+        return '<button class="' + (e.days.indexOf(d) >= 0 ? 'on' : '') + '" data-do="e-day" data-v="' + d + '">' + d + '</button>'; }).join('') + '</div>' +
+      '<label class="f">⏳ 타이머 (분, 0이면 없음)</label><input type="number" inputmode="numeric" min="0" max="120" id="e-timer" value="' + (Number(e.timer) || 0) + '">' +
+      '<div class="switch" style="margin-top:16px"><div class="ttl">이 미션 쓰기</div><button class="tog' + (e.use ? ' on' : '') + '" data-do="e-use"></button></div>' +
+      '<div class="btns" style="margin-top:20px"><button class="b ok" data-do="e-save">저장</button><button class="b" data-do="e-close">닫기</button></div>' +
+      (e.id ? '<div class="btns"><button class="b del" data-do="e-del">🗑️ 이 미션 지우기</button></div>' : '');
+  }
+  function grabEdit() {
+    EDIT.icon = $('e-icon').value.trim() || '⭐';
+    EDIT.title = $('e-title').value;
+    EDIT.time = $('e-time').value;
+    EDIT.timer = Number($('e-timer').value) || 0;
+  }
+  function closePop() { $('pop').classList.add('hide'); EDIT = null; }
+
+  /* ───── 누르기 ───── */
+  function busy(btn) { if (btn) { btn.disabled = true; btn.style.opacity = .5; } }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-do],[data-tab]') : null;
+    if (!t) { if (ev.target.id === 'pop') closePop(); return; }
+    var tab = t.getAttribute('data-tab');
+    if (tab) { TAB = tab; render(); window.scrollTo(0, 0); return; }
+    var d = t.getAttribute('data-do'), kid = t.getAttribute('data-kid'), v = t.getAttribute('data-v');
+    if (d === 'ok' || d === 'retry') {
+      busy(t);
+      api({ action: 'p_mission', date: t.getAttribute('data-date'), id: t.getAttribute('data-id'), result: d === 'ok' ? 'done' : 'retry' })
+        .then(function () { toast(d === 'ok' ? '👍 별을 줬어요' : '🔁 다시 해보라고 했어요'); return load(); }).catch(function (e) { fail(e); load(); });
+    } else if (d === 'ok-all') {
+      busy(t);
+      var list = D.pending.slice(), chain = Promise.resolve();
+      list.forEach(function (p) { chain = chain.then(function () { return api({ action: 'p_mission', date: p.date, id: p.id, result: 'done' }); }); });
+      chain.then(function () { toast('👍 모두 별을 줬어요'); }).catch(fail).then(function () { load(); });
+    } else if (d === 'gift-give' || d === 'gift-later') {
+      if (d === 'gift-give' && !confirm(kid + '에게 선물을 줬나요? 별이 빠져요.')) return;
+      busy(t);
+      api({ action: 'p_reward', kid: kid, give: d === 'gift-give' }).then(function () { toast(d === 'gift-give' ? '🎁 선물 완료!' : '나중으로 미뤘어요'); return load(); }).catch(fail);
+    } else if (d === 'kidf') { KIDF = kid; render(); }
+    else if (d === 'new') openEdit(null);
+    else if (d === 'edit') openEdit(D.missions.filter(function (m) { return m.id === t.getAttribute('data-id'); })[0]);
+    else if (d === 'e-kid') { grabEdit(); EDIT.kid = v; drawEdit(); }
+    else if (d === 'e-ico') { grabEdit(); EDIT.icon = v; drawEdit(); }
+    else if (d === 'e-slot') { grabEdit(); EDIT.slotc = v; drawEdit(); }
+    else if (d === 'e-star') { grabEdit(); EDIT.stars = Number(v); drawEdit(); }
+    else if (d === 'e-day') { grabEdit(); EDIT.days = EDIT.days.indexOf(v) >= 0 ? EDIT.days.replace(v, '') : DAYS.split('').filter(function (x) { return x === v || EDIT.days.indexOf(x) >= 0; }).join(''); drawEdit(); }
+    else if (d === 'e-use') { grabEdit(); EDIT.use = !EDIT.use; drawEdit(); }
+    else if (d === 'e-close') closePop();
+    else if (d === 'e-save') {
+      grabEdit();
+      if (!EDIT.title.trim()) { toast('미션 이름을 적어 주세요'); return; }
+      if (!EDIT.slotc && !EDIT.time) { toast('언제 할지 골라 주세요'); return; }
+      busy(t);
+      api({ action: 'p_saveMission', m: { id: EDIT.id, kid: EDIT.kid, icon: EDIT.icon, title: EDIT.title, slot: EDIT.slotc, time: EDIT.time,
+        stars: EDIT.stars, days: EDIT.days, timer: EDIT.timer, use: EDIT.use } })
+        .then(function () { closePop(); toast('저장했어요'); return load(); }).catch(function (e) { fail(e); t.disabled = false; t.style.opacity = 1; });
+    } else if (d === 'e-del') {
+      if (!confirm('‘' + EDIT.title + '’ 미션을 지울까요? 되돌릴 수 없어요.')) return;
+      busy(t);
+      api({ action: 'p_delMission', id: EDIT.id }).then(function () { closePop(); toast('지웠어요'); return load(); }).catch(fail);
+    } else if (d === 'gemo') {
+      // 앞에 있던 그림만 바꾸고 글자는 둠: "🍦 아이스크림" → "🧸 아이스크림"
+      var gi = $('gift-' + kid), parts = gi.value.trim().split(/\s+/).filter(Boolean);
+      if (parts.length && !/[가-힣a-zA-Z0-9]/.test(parts[0])) parts.shift();
+      gi.value = (v + ' ' + parts.join(' ')).trim();
+    } else if (d === 'gsave') {
+      busy(t);
+      api({ action: 'p_setReward', kid: kid, goal: $('goal-' + kid).value, gift: $('gift-' + kid).value.trim() })
+        .then(function () { toast('저장했어요'); return load(); }).catch(function (e) { fail(e); load(); });
+    } else if (d === 'star') {
+      var n = Number(t.getAttribute('data-n'));
+      busy(t);
+      api({ action: 'p_stars', kid: kid, n: n }).then(function () { toast(kid + ' 별 ' + (n > 0 ? '+1' : '−1')); return load(); }).catch(function (e) { fail(e); load(); });
+    } else if (d === 'lock') {
+      busy(t);
+      api({ action: 'p_settings', lock: D.lock ? 'N' : 'Y' }).then(function () { toast(D.lock ? '꾸미기를 풀었어요' : '꾸미기를 잠갔어요'); return load(); }).catch(function (e) { fail(e); load(); });
+    } else if (d === 'pin') {
+      var a = $('np1').value, b = $('np2').value;
+      if (!/^\d{4}$/.test(a)) { toast('숫자 4자리로 적어 주세요'); return; }
+      if (a !== b) { toast('두 번이 달라요'); return; }
+      busy(t);
+      api({ action: 'p_settings', newPin: a }).then(function () { PIN = a; savePin(); toast('PIN을 바꿨어요'); render(); }).catch(function (e) { fail(e); render(); });
+    } else if (d === 'night-tog' || d === 'night-save') {
+      var cur = D.night || { off: false, from: '21:00', to: '07:00' }, nn;
+      if (d === 'night-tog') nn = cur.off ? { off: false, from: cur.from, to: cur.to } : { off: true };
+      else nn = { off: false, from: $('nfrom').value, to: $('nto').value };
+      if (!nn.off && (!/^\d\d:\d\d$/.test(nn.from) || !/^\d\d:\d\d$/.test(nn.to))) { toast('시각을 골라 주세요'); return; }
+      busy(t);
+      api({ action: 'p_settings', night: nn }).then(function () { toast(nn.off ? '밤 모드를 껐어요' : '🌙 ' + nn.from + ' ~ ' + nn.to); return load(); }).catch(function (e) { fail(e); load(); });
+    } else if (d === 'logout') logout('');
+    else if (d === 'memo-new') openMemo(null);
+    else if (d === 'memo-edit') openMemo((D.memos || []).filter(function (m) { return m.id === t.getAttribute('data-id'); })[0]);
+    else if (d === 'memo-pin' && MEMO) { MEMO.pin = !MEMO.pin; t.classList.toggle('on', MEMO.pin); }
+    else if (d === 'close') { closePop(); MEMO = null; }
+    else if (d === 'memo-save' && MEMO) {
+      var txt = $('memoText').value.trim();
+      if (!txt && !MEMO.drawing) { toast('메모 내용을 적어 주세요'); return; }
+      busy(t);
+      api({ action: 'p_memo', memo: { id: MEMO.id, text: txt, pin: MEMO.pin } })
+        .then(function () { closePop(); MEMO = null; toast('저장했어요'); return load(); }).catch(function (e) { fail(e); t.disabled = false; t.style.opacity = 1; });
+    } else if (d === 'memo-del' && MEMO) {
+      if (!confirm('이 메모를 휴지통에 넣을까요? (휴지통에서 되살릴 수 있어요)')) return;
+      busy(t);
+      api({ action: 'p_delMemo', id: MEMO.id }).then(function () { closePop(); MEMO = null; toast('🗑 휴지통에 넣었어요'); return load(); }).catch(fail);
+    } else if (d === 'memo-restore') {
+      busy(t);
+      api({ action: 'p_restoreMemo', id: t.getAttribute('data-id') }).then(function () { toast('♻️ 되살렸어요'); return load(); }).catch(function (e) { fail(e); load(); });
+    }
+  });
+  $('reload').addEventListener('click', function () { if (PIN) load().then(function () { toast('새로 받았어요'); }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && PIN && D) load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>
