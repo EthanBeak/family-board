@@ -61,6 +61,29 @@
   .mrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
   .off { opacity: .45; }
 
+  /* 📋 일일 미션 · ⭐ 미션 관리: 아이별 3칸 */
+  main.wide { max-width: 1000px; padding-left: 8px; padding-right: 8px; }
+  .hint { margin: 0 4px 10px; }
+  .daynav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; text-align: center; }
+  .daynav > button { width: 52px; height: 52px; border-radius: 14px; background: #fff; font-size: 20px; }
+  .daynav button[disabled] { opacity: .3; }
+  .daynav b { font-size: 19px; display: block; }
+  .daynav small { color: #d4541f; font-weight: 800; font-size: 14px; }
+  .daynav .today { color: #d4541f; font-weight: 800; font-size: 14px; text-decoration: underline; padding: 4px 12px; }
+  .kgrid { display: grid; gap: 6px; }
+  .kh { background: var(--c); color: #fff; font-weight: 800; font-size: 16px; text-align: center; border-radius: 12px; padding: 8px 2px; }
+  .kh small { display: block; font-size: 14px; }
+  .sl { grid-column: 1 / -1; font-weight: 800; margin: 8px 4px 0; }
+  .kc { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .cell { background: #fff; border: 2px solid #eadfd5; border-radius: 12px; padding: 7px 5px; min-height: 64px; text-align: center; width: 100%; }
+  .cell.done { background: #e6f6e6; border-color: #5cc46a; }
+  .cell[disabled] { opacity: .6; }
+  .cell .ci { display: block; font-size: 21px; line-height: 1.3; }
+  .cell .ct { display: block; font-size: 14px; font-weight: 700; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+  .cell small { font-size: 12px; color: #8a7466; }
+  .kc .no { color: #a89487; font-size: 13px; text-align: center; padding: 10px 0; }
+  .plus { min-height: 44px; border: 2px dashed var(--c); color: var(--c); border-radius: 12px; font-size: 22px; font-weight: 800; }
+
   /* 입력 */
   label.f { display: block; margin: 14px 0 6px; font-weight: 800; font-size: 15px; }
   input[type=text], input[type=number], input[type=time], input[type=password], select {
@@ -105,7 +128,7 @@
 <header><h1>👨‍👩‍👧‍👦 가족 보드 · 부모</h1><button id="reload" aria-label="새로고침">🔄</button></header>
 <main id="main"></main>
 <nav id="nav">
-  <button data-tab="ok" class="on"><span class="ic">👍</span>승인<span class="cnt hide" id="cnt"></span></button>
+  <button data-tab="ok" class="on"><span class="ic">📋</span>일일 미션<span class="cnt hide" id="cnt"></span></button>
   <button data-tab="mis"><span class="ic">⭐</span>미션 관리</button>
   <button data-tab="gift"><span class="ic">🎁</span>선물·별</button>
   <button data-tab="memo"><span class="ic">📝</span>메모</button>
@@ -148,7 +171,7 @@
     return api && key ? { api: api, key: key } : null;
   })();
   var PIN = null; try { PIN = sessionStorage.getItem('fb_pin'); } catch (e) {}
-  var D = null, TAB = 'ok', KIDF = '';
+  var D = null, TAB = 'ok', KIDF = '', DAY = { date: '', missions: null };
 
   function api(body) {
     body.k = CFG.key; if (PIN) body.pin = PIN;
@@ -201,7 +224,7 @@
       return;
     }
     return api({ action: 'p_all' }).then(function (r) {
-      D = r; savePin(); $('lock').classList.add('hide'); render();
+      D = r; savePin(); $('lock').classList.add('hide'); if (!DAY.date || DAY.date > D.today || DAY.follow) DAY = { date: D.today, missions: null, follow: true }; render(); return loadDay();
     }).catch(function (e) { if (fromPin) $('lockMsg').textContent = e.message; else fail(e); });
   }
 
@@ -220,7 +243,7 @@
   /* ───── 그리기 ───── */
   function render() {
     var reqs = (D.rewards || []).filter(function (r) { return r.state === '요청'; });
-    var n = D.pending.length + reqs.length;
+    var n = reqs.length;
     $('cnt').textContent = n; $('cnt').classList.toggle('hide', !n);
     Array.prototype.forEach.call(document.querySelectorAll('nav [data-tab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === TAB); });
     var h = '';
@@ -229,6 +252,7 @@
     else if (TAB === 'gift') h = giftTab();
     else if (TAB === 'memo') h = memoTab();
     else h = setTab();
+    $('main').className = TAB === 'ok' || TAB === 'mis' ? 'wide' : '';
     $('main').innerHTML = h;
   }
 
@@ -243,38 +267,66 @@
           '<button class="b small" data-do="gift-later" data-kid="' + esc(r.kid) + '">나중에</button></div></div>';
       }).join('');
     }
-    h += '<h2>⏳ 확인 기다리는 미션</h2>';
-    if (!D.pending.length) return h + '<div class="empty">기다리는 미션이 없어요 😊</div>';
-    if (D.pending.length > 1) h += '<button class="add" data-do="ok-all">👍 모두 잘했어 (' + D.pending.length + '개)</button>';
-    return h + D.pending.slice().reverse().map(function (p, i) {
-      var k = kidInfo(p.kid);
-      return '<div class="card" style="--c:' + k.c + '"><div class="row"><span class="big">' + esc(p.icon) + '</span><div class="grow">' +
-        '<div class="ttl">' + esc(p.title) + '</div><div class="sub">' + k.animal + ' ' + esc(p.kid) + ' · ' + dayLabel(p.date) + ' ' + esc(String(p.at).slice(0, 5)) + ' · ⭐' + p.stars + '</div></div></div>' +
-        '<div class="btns"><button class="b ok" data-do="ok" data-date="' + p.date + '" data-id="' + esc(p.id) + '">👍 잘했어 (⭐+' + p.stars + ')</button>' +
-        '<button class="b warn small" data-do="retry" data-date="' + p.date + '" data-id="' + esc(p.id) + '">🔁 다시</button></div></div>';
-    }).join('');
+    var d = DAY.date, x = new Date(d + 'T12:00:00');
+    h += '<div class="daynav"><button data-do="day" data-v="-1" aria-label="앞날">◀</button><div class="grow"><b>' + (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + '일월화수목금토'.charAt(x.getDay()) + ')</b>' +
+      (d === D.today ? '<small>오늘</small>' : '<button class="today" data-do="day" data-v="0">오늘로</button>') + '</div><button data-do="day" data-v="1" aria-label="다음 날"' + (d >= D.today ? ' disabled' : '') + '>▶</button></div>';
+    if (!DAY.missions) return h + '<div class="empty">' + (DAY.err ? '⚠️ 못 불러왔어요. 위쪽 🔄를 눌러 주세요' : '불러오는 중…') + '</div>';
+    h += '<p class="muted hint">미션을 누르면 ✅ 했어요 ↔ ⬜ 안 했어요로 바뀌고, 별도 같이 바뀌어요.</p>';
+    return h + kidGrid(function (k) {
+      var ms = DAY.missions.filter(function (m) { return m.kid === k.name; }), n = ms.filter(isDone).length;
+      return '<small>' + n + ' / ' + ms.length + (ms.length && n === ms.length ? ' 🏆' : '') + '</small>';
+    }, function (k, s) {
+      return DAY.missions.filter(function (m) { return m.kid === k.name && m.slot === s[0]; }).map(function (m) {
+        return '<button class="cell' + (isDone(m) ? ' done' : '') + '" data-do="toggle" data-id="' + esc(m.id) + '"' + (m.busy ? ' disabled' : '') + '><span class="ci">' + (isDone(m) ? '✅' : '⬜') + ' ' + esc(m.icon) + '</span><span class="ct">' + esc(m.title) + '</span></button>';
+      }).join('');
+    });
+  }
+  function isDone(m) { return m.state === 'done'; }
+  // 아이 3명을 세로 칸, 시간대를 가로 줄로
+  function kidGrid(head, cell, add) {
+    var ks = kids(), h = '<div class="kgrid" style="grid-template-columns:repeat(' + ks.length + ',minmax(0,1fr))">';
+    h += ks.map(function (k) { return '<div class="kh" style="--c:' + (COLORS[k.color] || '#bbb') + '">' + k.animal + ' ' + esc(k.name) + head(k) + '</div>'; }).join('');
+    SLOTS.forEach(function (s) {
+      h += '<div class="sl">' + s[1] + '</div>' + ks.map(function (k) {
+        return '<div class="kc" style="--c:' + (COLORS[k.color] || '#bbb') + '">' + (cell(k, s) || '<div class="no">없어요</div>') +
+          (add ? '<button class="plus" data-do="new" data-kid="' + esc(k.name) + '" data-v="' + s[0] + '" aria-label="미션 넣기">＋</button>' : '') + '</div>';
+      }).join('');
+    });
+    return h + '</div>';
+  }
+  function loadDay() {
+    var d = DAY.date;
+    return api({ action: 'p_day', date: d }).then(function (r) {
+      if (DAY.date !== d) return;
+      DAY.missions = r.missions; DAY.err = false; D.stars = r.stars;
+      if (TAB === 'ok') render();
+    }).catch(function (e) { if (DAY.date === d && !DAY.missions) { DAY.err = true; if (TAB === 'ok') render(); } fail(e); });
+  }
+  function moveDay(n) {
+    var x = new Date((n ? DAY.date : D.today) + 'T12:00:00'); x.setDate(x.getDate() + n);
+    var p = function (v) { return (v < 10 ? '0' : '') + v; }, d = x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate());
+    if (d > D.today) return;
+    DAY = { date: d, missions: null, follow: d === D.today }; render(); loadDay();
+  }
+  function toggle(id) {
+    var day = DAY, m = day.missions.filter(function (x) { return x.id === id; })[0];
+    if (!m || m.busy) return;
+    var old = m.state, n = isDone(m) ? -m.stars : m.stars;
+    m.state = isDone(m) ? 'todo' : 'done'; m.busy = true; render();
+    api({ action: 'p_mission', date: day.date, id: id, result: m.state }).then(function () {
+      m.busy = false; D.stars[m.kid] = (D.stars[m.kid] || 0) + n;
+      toast(m.kid + (n > 0 ? ' ✅ 별 +' : ' ⬜ 별 −') + Math.abs(n)); if (DAY === day) render();
+    }).catch(function (e) { m.busy = false; m.state = old; if (DAY === day) render(); fail(e); });
   }
 
   function misTab() {
-    var ks = kids();
-    var h = '<div class="chips"><button class="chip' + (KIDF ? '' : ' on') + '" data-do="kidf" data-kid="">전체</button>' +
-      ks.map(function (k) { return '<button class="chip' + (KIDF === k.name ? ' on' : '') + '" style="--c:' + (COLORS[k.color] || '#bbb') + '" data-do="kidf" data-kid="' + esc(k.name) + '">' + k.animal + ' ' + esc(k.name) + '</button>'; }).join('') + '</div>';
-    h += '<button class="add" data-do="new">＋ 미션 추가</button>';
-    var list = D.missions.filter(function (m) { return !KIDF || m.kid === KIDF; });
-    if (!list.length) return h + '<div class="empty">미션이 없어요</div>';
-    var order = { morning: 0, after: 1, night: 2, '': 1 };
-    list.sort(function (a, b) {
-      return a.kid === b.kid ? (order[slotCode(a.slot)] - order[slotCode(b.slot)] || (a.time || '').localeCompare(b.time || '')) : a.kid.localeCompare(b.kid);
-    });
-    return h + list.map(function (m) {
-      var k = kidInfo(m.kid), when = [m.slot, m.time].filter(Boolean).join(' ') || '시간 아무 때나';
-      return '<div class="card' + (m.use ? '' : ' off') + '" style="--c:' + k.c + '"><button class="mrow" data-do="edit" data-id="' + esc(m.id) + '">' +
-        '<span class="big">' + esc(m.icon) + '</span><div class="grow"><div class="ttl">' + esc(m.title) + '</div>' +
-        '<div class="sub">' + k.animal + ' ' + esc(m.kid) + ' · ' + esc(when) + ' · ⭐' + m.stars + ' · ' + (m.days ? esc(m.days) : '매일') +
-        (m.timer ? ' · ⏳' + m.timer + '분' : '') + (m.use ? '' : ' · 쉬는 중') + '</div></div><span>✏️</span></button></div>';
-    }).join('');
+    return '<p class="muted hint">미션을 누르면 고치고, ＋를 누르면 그 자리에 넣어요.</p>' + kidGrid(function () { return ''; }, function (k, s) {
+      return D.missions.filter(function (m) { return m.kid === k.name && (m.slotc || slotCode(m.slot) || 'after') === s[0]; }).map(function (m) {
+        var info = [m.time, m.days, m.timer ? '⏳' + m.timer + '분' : '', m.use ? '' : '쉬는 중'].filter(Boolean).join(' · ');
+        return '<button class="cell' + (m.use ? '' : ' off') + '" data-do="edit" data-id="' + esc(m.id) + '"><span class="ci">' + esc(m.icon) + ' <small>⭐' + m.stars + '</small></span><span class="ct">' + esc(m.title) + '</span>' + (info ? '<small>' + esc(info) + '</small>' : '') + '</button>';
+      }).join('');
+    }, true);
   }
-
   function giftTab() {
     return '<h2>🎁 선물 목표</h2>' + kids().map(function (k) {
       var r = (D.rewards || []).filter(function (x) { return x.kid === k.name; })[0] || {}, have = D.stars[k.name] || 0, c = COLORS[k.color] || '#bbb';
@@ -355,10 +407,10 @@
 
   /* ───── 미션 편집 ───── */
   var EDIT = null;
-  function openEdit(m) {
+  function openEdit(m, slot) {
     var ks = kids();
     EDIT = m ? JSON.parse(JSON.stringify(m)) : { id: '', kid: KIDF || (ks[0] && ks[0].name), icon: '⭐', title: '', slot: '아침', time: '', stars: 1, days: '', timer: 0, use: true };
-    EDIT.slotc = slotCode(EDIT.slot);
+    EDIT.slotc = m ? slotCode(EDIT.slot) : (slot || 'morning');
     drawEdit();
     $('pop').classList.remove('hide');
   }
@@ -399,21 +451,14 @@
     var tab = t.getAttribute('data-tab');
     if (tab) { TAB = tab; render(); window.scrollTo(0, 0); return; }
     var d = t.getAttribute('data-do'), kid = t.getAttribute('data-kid'), v = t.getAttribute('data-v');
-    if (d === 'ok' || d === 'retry') {
-      busy(t);
-      api({ action: 'p_mission', date: t.getAttribute('data-date'), id: t.getAttribute('data-id'), result: d === 'ok' ? 'done' : 'retry' })
-        .then(function () { toast(d === 'ok' ? '👍 별을 줬어요' : '🔁 다시 해보라고 했어요'); return load(); }).catch(function (e) { fail(e); load(); });
-    } else if (d === 'ok-all') {
-      busy(t);
-      var list = D.pending.slice(), chain = Promise.resolve();
-      list.forEach(function (p) { chain = chain.then(function () { return api({ action: 'p_mission', date: p.date, id: p.id, result: 'done' }); }); });
-      chain.then(function () { toast('👍 모두 별을 줬어요'); }).catch(fail).then(function () { load(); });
-    } else if (d === 'gift-give' || d === 'gift-later') {
+    if (d === 'day') moveDay(Number(v));
+    else if (d === 'toggle') toggle(t.getAttribute('data-id'));
+    else if (d === 'gift-give' || d === 'gift-later') {
       if (d === 'gift-give' && !confirm(kid + '에게 선물을 줬나요? 별이 빠져요.')) return;
       busy(t);
       api({ action: 'p_reward', kid: kid, give: d === 'gift-give' }).then(function () { toast(d === 'gift-give' ? '🎁 선물 완료!' : '나중으로 미뤘어요'); return load(); }).catch(fail);
-    } else if (d === 'kidf') { KIDF = kid; render(); }
-    else if (d === 'new') openEdit(null);
+    }
+    else if (d === 'new') { KIDF = kid; openEdit(null, v); }
     else if (d === 'edit') openEdit(D.missions.filter(function (m) { return m.id === t.getAttribute('data-id'); })[0]);
     else if (d === 'e-kid') { grabEdit(); EDIT.kid = v; drawEdit(); }
     else if (d === 'e-ico') { grabEdit(); EDIT.icon = v; drawEdit(); }
